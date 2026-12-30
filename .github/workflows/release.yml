@@ -194,11 +194,21 @@ jobs:
           --build-name=${{ needs.verify.outputs.version }}
           --build-number=${{ needs.verify.outputs.build_number }}
 
-      - name: Package Windows artifact
+      - name: Package Windows ZIP & Installer EXE
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path out | Out-Null
           Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath "out\bright-kit-windows-x64.zip" -Force
+
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) {
+            $defaultIscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+            if (-not (Test-Path $defaultIscc)) {
+              choco install innosetup -y --no-progress
+            }
+            $iscc = $defaultIscc
+          }
+          & $iscc "/DAppVersion=${{ needs.verify.outputs.version }}" "windows\installer\bright_kit.iss"
 
       - uses: actions/upload-artifact@v4
         with:
