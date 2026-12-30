@@ -205,69 +205,6 @@ jobs:
           name: windows-release
           path: out/*
 
-  build_macos:
-    name: macOS
-    needs: verify
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: ${{ env.FLUTTER_CHANNEL }}
-          cache: true
-
-      - run: flutter pub get
-
-      - name: Build macOS
-        run: >
-          flutter build macos --release
-          --build-name=${{ needs.verify.outputs.version }}
-          --build-number=${{ needs.verify.outputs.build_number }}
-
-      - name: Package macOS artifact
-        run: |
-          mkdir -p out
-          APP_PATH=$(find build/macos/Build/Products/Release -maxdepth 1 -name "*.app" | head -n 1)
-          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" out/bright-kit-macos.zip
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: macos-release
-          path: out/*
-
-  build_ios:
-    name: iOS (unsigned IPA)
-    needs: verify
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: ${{ env.FLUTTER_CHANNEL }}
-          cache: true
-
-      - run: flutter pub get
-
-      - name: Build iOS (no codesign)
-        run: >
-          flutter build ios --release --no-codesign
-          --build-name=${{ needs.verify.outputs.version }}
-          --build-number=${{ needs.verify.outputs.build_number }}
-
-      - name: Package unsigned IPA
-        run: |
-          mkdir -p out Payload
-          cp -r build/ios/iphoneos/Runner.app Payload/Runner.app
-          zip -r out/bright-kit-ios-unsigned.ipa Payload
-          rm -rf Payload
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ios-release
-          path: out/*
-
   release:
     name: Publish Release
     needs:
@@ -276,8 +213,6 @@ jobs:
       - build_web
       - build_linux
       - build_windows
-      - build_macos
-      - build_ios
     runs-on: ubuntu-latest
     steps:
       - name: Download all platform artifacts
